@@ -2,8 +2,9 @@
 // library only). The repository holds the finished image, entry.png, and this
 // program copies it to /output/entry.png, checking on the way that it really
 // is a PNG of the size the rules allow: the eight-byte PNG signature, a whole
-// IHDR chunk naming a picture at most 1024 by 1024, and a file of at most
-// 1 MiB. It prints the bytes and the dimensions it found, then writes the
+// IHDR chunk naming a picture at most 1024 by 1024, a file of at most
+// 1 MiB, and an IEND trailer at the end, so a truncated file cannot slip
+// through. It prints the bytes and the dimensions it found, then writes the
 // same bytes out unchanged, so the two grader runs produce identical output.
 // Run it outside the grader with MAKEFUN_OUTPUT_DIR set to a directory, and
 // entry.png lands there instead of /output.
@@ -34,6 +35,10 @@ const width = bytes.readUInt32BE(16);
 const height = bytes.readUInt32BE(20);
 if (width > MAX_SIDE || height > MAX_SIDE || width === 0 || height === 0) {
   throw new Error(`entry.png is ${width}x${height}, outside the 1024x1024 limit`);
+}
+const IEND = Buffer.from([0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82]);
+if (!bytes.subarray(-12).equals(IEND)) {
+  throw new Error('entry.png has no IEND trailer: the file may be truncated');
 }
 
 mkdirSync(out, { recursive: true });
